@@ -1,0 +1,25 @@
+{
+  "name": "factory",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./opencode.ts"
+  },
+  "files": ["opencode.ts", "skills", "CREDITS.md"],
+  "scripts": {
+    "test": "node --test opencode.test.ts",
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --module nodenext --allowImportingTsExtensions opencode.ts opencode.test.ts"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.6.4",
+    "fflate": "0.8.4",
+    "proper-lockfile": "4.1.2",
+    "yaml": "2.8.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/proper-lockfile": "^4.1.4",
+    "typescript": "^5.9"
+  }
+}
