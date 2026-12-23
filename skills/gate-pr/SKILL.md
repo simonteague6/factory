@@ -71,11 +71,12 @@ Instruct the PR Publisher subagent to execute these steps in order:
 2. Create a temporary working directory under `/tmp/opencode/pr-walkthrough-<PR-number>` (never commit scratch files to the repo).
 3. Load the `pr-lens` skill and generate validated, locally rendered animated SVG diagrams for the PR diff (architecture blast radius and data flow) via `npx @coldtea/pr-lens-cli`, saving the SVG files into that scratch directory alongside copies of any QA evidence files to attach.
 4. Write `pr-walkthrough.md` in that scratch directory referencing the local SVGs and screenshots with relative paths (such as `![Caption](./diagram.svg)`), plus a short walkthrough, the Gate scorecard, and any deferred notes or suggested follow-up tickets.
-5. Publish the Markdown artifact and every referenced file to the PR using:
+5. From the scratch directory, publish the Markdown artifact and every referenced file using the bare PR number and the repository from the PR URL. Artifact names cannot contain parentheses.
    ```bash
    gh issue artifact create \
-     <PR-URL> \
+     <PR-number> \
      'pr-walkthrough.md#PR Walkthrough' \
+     --repo <owner>/<repo> \
      --attach ./diagram.svg
    ```
    Pass one `--attach` flag per local SVG or evidence file referenced inside `pr-walkthrough.md`. If artifact upload fails on a repo where artifacts are unavailable, attach the primary `pr-lens` SVG to the PR body and note the fallback.

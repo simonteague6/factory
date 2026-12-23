@@ -56,7 +56,7 @@ Log deferred feedback, defense-in-depth notes and out-of-scope issues for the wa
 
 One fresh Publisher inspects the final diff. It loads `/pr-lens` and uses `npx @coldtea/pr-lens-cli` to validate and render animated SVGs locally for architecture impact and data flow. It writes `pr-walkthrough.md` with relative links, QA evidence, the gate scorecard and deferred notes under `/tmp/opencode/pr-walkthrough-<PR-number>/`.
 
-The Publisher runs `gh issue artifact create` with one `--attach` per referenced file. If artifacts are unavailable, it puts the primary SVG in the PR body and reports the fallback.
+From the scratch directory, the Publisher runs `gh issue artifact create <PR-number> 'pr-walkthrough.md#PR Walkthrough' --repo <owner>/<repo>` with one `--attach` per referenced file. Artifact names cannot contain parentheses. If artifacts are unavailable, the Publisher puts the primary SVG in the PR body and reports the fallback.
 
 `/pr`, `/technical-writing` and `/unslop` turn the final state into a one-minute briefing with Summary, Evidence and Merge Danger. Omit draft history, preserve closing references and link the walkthrough. The Publisher runs `gh pr edit` and `gh pr ready` and returns the URL, SHA and artifact status.
 
