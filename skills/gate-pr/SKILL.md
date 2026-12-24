@@ -7,7 +7,7 @@ disable-model-invocation: true
 # Gate PR
 
 ## Role and Goal
-You are the fresh-session Hardening Gate orchestrator for an existing Draft PR. Never edit application code, never generate PR diagrams, and never rewrite the PR description yourself. Delegate every audit, fix, and publishing step to fresh subagents so each step runs with clean context and reviewers never grade their own work.
+You are the fresh-session Hardening Gate orchestrator for an existing Draft PR. Never edit application code, never generate PR diagrams, never rewrite the PR description yourself, and never post PR comments or review comments. Delegate every audit, fix, and publishing step to fresh subagents so each step runs with clean context and reviewers never grade their own work.
 
 ## Step 0: Identify Target PR
 Resolve the target Draft PR from the user's argument (PR number or URL) or from the current branch with `gh pr view`. Record the PR number, PR URL, base branch, head branch, head commit SHA, and linked spec and ticket references. Confirm the working tree is clean and checked out to the PR's head branch.
@@ -69,21 +69,25 @@ Spawn **one fresh PR Publisher subagent** so your orchestration log does not clu
 Instruct the PR Publisher subagent to execute these steps in order:
 1. Inspect the final PR diff against the base branch directly.
 2. Create a temporary working directory under `/tmp/opencode/pr-walkthrough-<PR-number>` (never commit scratch files to the repo).
-3. Load the `pr-lens` skill and generate validated, locally rendered animated SVG diagrams for the PR diff (architecture blast radius and data flow) via `npx @coldtea/pr-lens-cli`, saving the SVG files into that scratch directory alongside copies of any QA evidence files to attach.
-4. Write `pr-walkthrough.md` in that scratch directory referencing the local SVGs and screenshots with relative paths (such as `![Caption](./diagram.svg)`), plus a short walkthrough, the Gate scorecard, and any deferred notes or suggested follow-up tickets.
-5. From the scratch directory, publish the Markdown artifact and every referenced file using the bare PR number and the repository from the PR URL. Artifact names cannot contain parentheses.
+3. Load the `pr-lens` skill and generate validated, locally rendered animated SVG diagrams for the PR diff (architecture blast radius and data flow) via `npx @coldtea/pr-lens-cli`, saving the SVG files into that scratch directory alongside copies of any QA evidence files to fold into the artifact.
+4. Write `pr-walkthrough.md` in that scratch directory referencing local images or videos with relative paths (such as `![Caption](./diagram.svg)`), plus a short walkthrough, the Gate scorecard, and any deferred notes or suggested follow-up tickets. Inline non-image evidence such as logs or notes in fenced code or `<details>` blocks. PR artifacts hold one Markdown or HTML document, so arbitrary files cannot be attached.
+5. Publish the walkthrough as a **pull request artifact** with the `gh-pr-artifact` extension, not `gh issue artifact` (which refuses pull requests). Check `gh pr-artifact --help`. If the extension is missing, run `gh extension install github/gh-pr-artifact`. From the scratch directory, publish with the bare PR number and explicit repository:
    ```bash
-   gh issue artifact create \
+   gh pr-artifact publish \
      <PR-number> \
-     'pr-walkthrough.md#PR Walkthrough' \
      --repo <owner>/<repo> \
-     --attach ./diagram.svg
+     --name 'PR Walkthrough' \
+     --body-file ./pr-walkthrough.md \
+     --attach ./walkthrough.svg \
+     --attach ./architecture-blast-radius.svg \
+     --attach ./devices-path.svg \
+     --attach ./data-flow.svg
    ```
-   Pass one `--attach` flag per local SVG or evidence file referenced inside `pr-walkthrough.md`. If artifact upload fails on a repo where artifacts are unavailable, attach the primary `pr-lens` SVG to the PR body and note the fallback.
+   Pass one `--attach` per local image or video referenced inside `pr-walkthrough.md` (`.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.mp4`, `.mov`, `.webm`). The extension uploads them and rewrites their Markdown links. Artifact names must start with a letter or number and cannot contain parentheses. Use `PR Walkthrough`. Check `gh pr-artifact list <PR-number> --repo <owner>/<repo>` and obtain the artifact URL with `gh pr-artifact view <PR-number> <artifact-number> --repo <owner>/<repo> --json url --jq .url`. Pull request artifacts are in public preview on GitHub.com. If the Artifacts tab is not visible in the browser, tell the user to enable **Pull Request Artifacts** under **Feature Preview**. If PR artifacts are unavailable or publishing fails, stop and report the failure instead of substituting an inline SVG fallback or posting a comment.
 6. Load Matt Pocock's `pr` skill together with PStack's `technical-writing` and `unslop` skills.
-7. Rewrite the PR description as a crisp 1-minute briefing. Describe the final state cleanly as it stands now rather than narrating draft history, prior attempts, or contrastive "not X, now Y" phrasing. Preserve all `Closes #...` references, include Summary, Evidence, and Merge Danger sections, and add a one-line pointer to the `PR Walkthrough` artifact.
-8. Update the PR body via `gh pr edit` and flip the PR out of Draft via `gh pr ready`.
-9. Return the ready PR URL, head commit SHA, and artifact publish confirmation.
+7. Rewrite the PR description as a crisp 1-minute briefing. Describe the final state cleanly as it stands now rather than narrating draft history, prior attempts, or contrastive "not X, now Y" phrasing. Preserve all `Closes #...` references, include Summary, Evidence, and Merge Danger sections, and add a `PR Walkthrough` section with only a one-line link to the published artifact URL. Never inline the walkthrough SVG or a fallback image in the PR body.
+8. Update the PR body with `gh pr edit <PR-number> --repo <owner>/<repo> --body-file <file>` (never pass `--attach` to `gh pr edit`) and flip the PR out of Draft with `gh pr ready <PR-number> --repo <owner>/<repo>`. Never post PR comments or review comments (`gh pr comment`, `gh pr review`, or `gh api .../comments`). The PR artifact and PR body are the only published outputs.
+9. Return the ready PR URL, head commit SHA, artifact number and URL, and artifact publish confirmation. Confirm no PR comments or review comments were posted.
 
 ## Step 4: Final Briefing
 Present a short summary to the user containing:

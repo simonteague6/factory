@@ -8,7 +8,7 @@ Start with a problem. Finish the planning session with a spec and tickets. Build
 
 - OpenCode 2 with both plugins enabled separately. This repository does not enable either plugin.
 - [simonteague6/mp-skills](https://github.com/simonteague6/mp-skills) with an issue tracker configured through `/setup-matt-pocock-skills`.
-- Git, a GitHub remote, and an authenticated GitHub CLI with `gh issue artifact create` support. Check `gh auth status` and `gh issue artifact create --help`.
+- Git, a GitHub remote, and an authenticated GitHub CLI with the [`gh-pr-artifact`](https://github.com/github/gh-pr-artifact) extension (`gh extension install github/gh-pr-artifact`) and access to the Pull Request Artifacts feature preview. Check `gh auth status` and `gh pr-artifact --help`.
 - Node.js and npx for `@coldtea/pr-lens-cli`. Use Node 24 or newer for local plugin development.
 - Network access for the initial upstream sync. The workflow also needs access to GitHub for tickets, pushes and PRs.
 
@@ -54,11 +54,11 @@ Log deferred feedback, defense-in-depth notes and out-of-scope issues for the wa
 
 ## 4. PR artifact and polish: `/gate-pr` step 3
 
-One fresh Publisher inspects the final diff. It loads `/pr-lens` and uses `npx @coldtea/pr-lens-cli` to validate and render animated SVGs locally for architecture impact and data flow. It writes `pr-walkthrough.md` with relative links, QA evidence, the gate scorecard and deferred notes under `/tmp/opencode/pr-walkthrough-<PR-number>/`.
+One fresh Publisher inspects the final diff. It loads `/pr-lens` and uses `npx @coldtea/pr-lens-cli` to validate and render animated SVGs locally for architecture impact and data flow. It writes `pr-walkthrough.md` under `/tmp/opencode/pr-walkthrough-<PR-number>/` with relative image links, text evidence inlined in the Markdown, the gate scorecard and deferred notes.
 
-From the scratch directory, the Publisher runs `gh issue artifact create <PR-number> 'pr-walkthrough.md#PR Walkthrough' --repo <owner>/<repo>` with one `--attach` per referenced file. Artifact names cannot contain parentheses. If artifacts are unavailable, the Publisher puts the primary SVG in the PR body and reports the fallback.
+From the scratch directory, the Publisher runs `gh pr-artifact publish <PR-number> --repo <owner>/<repo> --name 'PR Walkthrough' --body-file ./pr-walkthrough.md` with one `--attach` per referenced image or video. The extension uploads those files and rewrites their Markdown links. Artifact names cannot contain parentheses, and non-image evidence such as logs is inlined in the Markdown body. If PR artifacts are unavailable or publishing fails, the Publisher stops and reports the failure instead of putting an inline SVG fallback in the PR body or posting a comment. Viewers must enable **Pull Request Artifacts** under GitHub **Feature Preview** to see the Artifacts tab.
 
-`/pr`, `/technical-writing` and `/unslop` turn the final state into a one-minute briefing with Summary, Evidence and Merge Danger. Omit draft history, preserve closing references and link the walkthrough. The Publisher runs `gh pr edit` and `gh pr ready` and returns the URL, SHA and artifact status.
+`/pr`, `/technical-writing` and `/unslop` turn the final state into a one-minute briefing with Summary, Evidence and Merge Danger. Omit draft history, preserve closing references and add a one-line link to the published walkthrough artifact. The Publisher updates the PR body via `gh pr edit`, flips the PR ready via `gh pr ready`, posts no PR or review comments, and returns the URL, SHA and artifact number and URL.
 
 ## 5. Merge and compound
 
